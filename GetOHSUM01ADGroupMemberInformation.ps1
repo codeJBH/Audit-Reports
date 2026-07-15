@@ -3,8 +3,10 @@
 ## Date:    08/17/2020
 ## Author:  Jim Hicks
 ## Loop through AD users, groups, and contacts and Report member of information to file
+## 7/21/2023 - Split into 2 reports due to report has now more records than Excel can list.
 
-$groupMemberOutput = @()
+$groupMemberOutputToL = @()
+$groupMemberOutputFromM = @()
 
 $currentLocation = Get-Location
 
@@ -25,12 +27,13 @@ foreach ($individualGroup in $adGroups) {
 
             ## find object type
             $adObjectProps = Get-ADObject -Identity $groupMember
+            $adObjectName = $adObjectProps.Name
 
             # add object type and name
             $item = New-Object psobject
             $item | Add-Member -MemberType NoteProperty -Name 'Group Name' -Value $individualGroup.Name
             $item | Add-Member -MemberType NoteProperty -Name 'Member Type' -Value $adObjectProps.ObjectClass
-            $item | Add-Member -MemberType NoteProperty -Name 'Member ID' -Value $adObjectProps.Name
+            $item | Add-Member -MemberType NoteProperty -Name 'Member ID' -Value $adObjectName
 
             ## build information by object type
             switch ($adObjectProps.ObjectClass) {
@@ -49,7 +52,7 @@ foreach ($individualGroup in $adGroups) {
 
                     # get user information
                     $userInfo = Get-ADUser -Identity $adObjectProps.DistinguishedName -Properties DisplayName
-                    
+
                     $item | Add-Member -MemberType NoteProperty -Name 'Member Display Name' -Value $userInfo.DisplayName
                     $item | Add-Member -MemberType NoteProperty -Name 'Member DistinguishedName' -Value $userInfo.DistinguishedName
 
@@ -64,9 +67,18 @@ foreach ($individualGroup in $adGroups) {
 
 
             } #switch
-            
-            # add data to array    
-            $groupMemberOutput += $item
+
+            # add data to array
+            if ($adObjectName -le "l*") {
+
+                $groupMemberOutputToL += $item
+
+            }
+            else {
+
+                $groupMemberOutputFromM += $item
+
+            }
 
         } #foreach
 
@@ -80,7 +92,7 @@ foreach ($individualGroup in $adGroups) {
         $item | Add-Member -MemberType NoteProperty -Name 'Member ID' -Value ''
         $item | Add-Member -MemberType NoteProperty -Name 'Member Display Name' -Value ''
         $item | Add-Member -MemberType NoteProperty -Name 'Member DistinguishedName' -Value ''
-        $groupMemberOutput += $item
+        $groupMemberOutputToL += $item
 
     } #else
 
@@ -88,4 +100,5 @@ foreach ($individualGroup in $adGroups) {
 
 Set-Location $currentLocation
 
-$groupMemberOutput | Export-Csv -Path ".\ohsum01 AD Group Members.csv" -NoTypeInformation
+$groupMemberOutputToL | Export-Csv -Path ".\ohsum01 AD Group Members Blank-K.csv" -NoTypeInformation
+$groupMemberOutputFromM | Export-Csv -Path ".\ohsum01 AD Group Members L-Z.csv" -NoTypeInformation

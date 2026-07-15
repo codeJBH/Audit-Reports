@@ -14,12 +14,34 @@ New-PSDrive -Name OHSUM01 -PSProvider ActiveDirectory -Root "//RootDSE/" -Server
 Set-Location OHSUM01:
 
 $users = Get-ADUser -Filter * -SearchBase "DC=ohsum01,DC=ohsu,DC=edu" -Server $dcServer -Properties Initials, Department, Title, AccountExpirationDate, LockedOut, CannotChangePassword, `
-    EmailAddress, DisplayName, HomeDirectory, HomeDrive, LastLogonDate, logonCount, PasswordExpired, PasswordLastSet, PasswordNeverExpires, EmployeeID, homeMTA, `
-    homeMDB, Manager, Office, Created, mailNickname, PasswordNotRequired, OfficePhone, Company, CanonicalName, Description, info
+    EmailAddress, DisplayName, HomeDirectory, HomeDrive, LastLogonDate, logonCount, PasswordExpired, PasswordLastSet, PasswordNeverExpires, EmployeeID, msExchMailboxGuid, `
+    msExchHomeServerName, Manager, Office, Created, mailNickname, PasswordNotRequired, OfficePhone, Company, CanonicalName, Description, info
 
 Set-Location -Path $ScriptDir.Path
 
 foreach ($user in $users) {
+	
+	if ($user.msExchMailboxGuid) {
+		
+		$Exchange = 'Yes'
+		
+	}
+	else {
+		
+		$exchange = 'No'
+		
+	}
+	
+	if ($user.msExchHomeServerName) {
+		
+		$onPremExchange = 'Yes'
+		
+	}
+	else {
+		
+		$onPremExchange = 'No'
+		
+	}
 
     # collect information
 
@@ -51,8 +73,8 @@ foreach ($user in $users) {
     $userItems | Add-Member -MemberType NoteProperty -Name 'CannotChangePwd'        -Value $user.CannotChangePassword
     $userItems | Add-Member -MemberType NoteProperty -Name 'PasswordNotRequired'    -Value $user.PasswordNotRequired
     $userItems | Add-Member -MemberType NoteProperty -Name 'SamAccountName'         -Value $user.SamAccountName
-    $userItems | Add-Member -MemberType NoteProperty -Name 'HomeMTA'                -Value $user.homeMTA
-    $userItems | Add-Member -MemberType NoteProperty -Name 'HomeMDB'                -Value $user.homeMDB
+    $userItems | Add-Member -MemberType NoteProperty -Name 'Exchange'               -Value $exchange
+    $userItems | Add-Member -MemberType NoteProperty -Name 'OnPremExchange'         -Value $onPremExchange
     $userItems | Add-Member -MemberType NoteProperty -Name 'Manager'                -Value $user.Manager
     $userItems | Add-Member -MemberType NoteProperty -Name 'Alias'                  -Value $user.mailNickname
     $userItems | Add-Member -MemberType NoteProperty -Name 'UserPrincipalName'      -Value $user.UserPrincipalName
